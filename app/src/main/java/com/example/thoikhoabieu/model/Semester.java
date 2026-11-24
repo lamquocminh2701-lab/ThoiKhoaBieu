@@ -7,9 +7,6 @@ import java.util.Calendar;
 import java.util.GregorianCalendar;
 import java.util.List;
 
-/**
- * Học kỳ 18 tuần. Học kỳ I bắt đầu tuần chứa 24/08, học kỳ II bắt đầu tuần chứa 11/01.
- */
 public class Semester {
     public static final int WEEKS = 18;
 

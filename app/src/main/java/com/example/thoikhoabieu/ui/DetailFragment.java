@@ -71,22 +71,28 @@ public class DetailFragment extends Fragment {
         Calendar sun = DateUtil.addDays(mon, 6);
         List<Schedule> week = repo.getRange(DateUtil.iso(mon), DateUtil.iso(sun));
         int weekPeriods = 0;
-        for (Schedule s : week) weekPeriods += s.periods();
+        for (Schedule s : week) if (!s.isPersonal()) weekPeriods += s.periods(); // chỉ tính tiết học
         tvWeekRange.setText("TUẦN " + DateUtil.dm(mon) + " – " + DateUtil.dm(sun));
         tvWeekPeriods.setText(String.valueOf(weekPeriods));
 
         List<Schedule> today = new ArrayList<>();
         Set<String> subjects = new HashSet<>();
-        int todayPeriods = 0;
+        int todayPeriods = 0, todayStudy = 0, todayPersonal = 0;
         for (Schedule s : week) {
             if (s.date.equals(todayIso)) {
                 today.add(s);
-                todayPeriods += s.periods();
-                subjects.add(DateUtil.fold(s.subject));
+                if (s.isPersonal()) {
+                    todayPersonal++;
+                } else {
+                    todayStudy++;
+                    todayPeriods += s.periods();
+                    subjects.add(DateUtil.fold(s.subject));
+                }
             }
         }
-        tvTodaySessions.setText(today.size() + " buổi học");
-        tvTodayDetail.setText(todayPeriods + " tiết · " + subjects.size() + " môn");
+        tvTodaySessions.setText(todayStudy + " buổi học");
+        tvTodayDetail.setText(todayPeriods + " tiết · " + subjects.size() + " môn"
+                + (todayPersonal > 0 ? " · " + todayPersonal + " cá nhân" : ""));
 
         // Hiện lịch hôm nay nếu còn buổi chưa kết thúc, ngược lại hiện ngày có lịch kế tiếp.
         boolean remaining = false;
@@ -144,8 +150,10 @@ public class DetailFragment extends Fragment {
 
         tvTime.setText(DateUtil.hm(s.startMin) + " – " + DateUtil.hm(s.endMin));
         tvTitle.setText(s.subject);
-        tvInfo.setText("Phòng " + s.room + "  ·  " + s.className);
-        StatusStyle.apply((TextView) v.findViewById(R.id.tv_status), s.status);
+        tvInfo.setText(s.isPersonal()
+                ? (s.room == null || s.room.trim().isEmpty() ? "Chưa có địa điểm" : s.room.trim())
+                : "Phòng " + s.room + "  ·  " + s.className);
+        StatusStyle.apply((TextView) v.findViewById(R.id.tv_status), s);
 
         if (s.hasNote()) {
             v.findViewById(R.id.note_block).setVisibility(View.VISIBLE);
@@ -153,7 +161,7 @@ public class DetailFragment extends Fragment {
         }
 
         if (ongoing) {
-            tvBadge.setText("ĐANG HỌC");
+            tvBadge.setText(s.isPersonal() ? "ĐANG DIỄN RA" : "ĐANG HỌC");
             tvBadge.setVisibility(View.VISIBLE);
         } else if (upcoming) {
             tvBadge.setText("SẮP TỚI");

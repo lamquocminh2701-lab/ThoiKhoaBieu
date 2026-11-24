@@ -129,6 +129,7 @@ public class StatsFragment extends Fragment {
         int total = 0, done = 0;
         Map<String, Stat> map = new LinkedHashMap<>();
         for (Schedule s : list) {
+            if (s.isPersonal()) continue; // lịch cá nhân không tính vào thống kê tiết học
             int p = s.periods();
             total += p;
             if (DateUtil.toMillis(s.date, s.endMin) <= now) done += p;
@@ -188,15 +189,34 @@ public class StatsFragment extends Fragment {
         }
     }
 
+    /** Hỏi người dùng muốn xuất loại lịch nào rồi mới xuất. */
     private void export(boolean pdf) {
+        final String[] names = {"Lịch học", "Lịch cá nhân", "Tất cả"};
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Chọn loại lịch để xuất")
+                .setItems(names, (d, which) -> {
+                    String type = which == 0 ? Schedule.TYPE_STUDY : which == 1 ? Schedule.TYPE_PERSONAL : null;
+                    doExport(pdf, type, names[which]);
+                })
+                .setNegativeButton("Hủy", null)
+                .show();
+    }
+
+    /** type = null: xuất tất cả; ngược lại chỉ xuất đúng loại đó. */
+    private void doExport(boolean pdf, String type, String typeName) {
         Context ctx = requireContext();
-        List<Schedule> list = ScheduleRepository.get(ctx).getRange(semester.startIso, semester.endIso);
+        List<Schedule> list = new ArrayList<>();
+        for (Schedule s : ScheduleRepository.get(ctx).getRange(semester.startIso, semester.endIso)) {
+            boolean personal = s.isPersonal();
+            if (type == null || (Schedule.TYPE_PERSONAL.equals(type) == personal)) list.add(s);
+        }
+        String label = semester.label() + " · " + typeName;
         if (list.isEmpty()) {
-            Toast.makeText(ctx, "Chưa có dữ liệu để xuất trong học kỳ này", Toast.LENGTH_SHORT).show();
+            Toast.makeText(ctx, "Chưa có " + typeName.toLowerCase(Locale.ROOT) + " để xuất trong học kỳ này", Toast.LENGTH_SHORT).show();
             return;
         }
         try {
-            Uri uri = pdf ? ExportUtil.exportPdf(ctx, semester.label(), list) : ExportUtil.exportCsv(ctx, semester.label(), list);
+            Uri uri = pdf ? ExportUtil.exportPdf(ctx, label, list) : ExportUtil.exportCsv(ctx, label, list);
             Intent send = new Intent(Intent.ACTION_SEND);
             send.setType(pdf ? "application/pdf" : "text/csv");
             send.putExtra(Intent.EXTRA_STREAM, uri);

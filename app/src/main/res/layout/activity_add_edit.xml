@@ -100,6 +100,37 @@
 
             <TextView
                 style="@style/App.Label"
+                android:text="Loại lịch" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tv_type_study"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_chip"
+                    android:gravity="center"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/tv_type_personal"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_chip"
+                    android:gravity="center"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tv_label_subject"
+                style="@style/App.Label"
                 android:text="Tên môn học *" />
 
             <EditText
@@ -114,6 +145,7 @@
                 android:orientation="horizontal">
 
                 <LinearLayout
+                    android:id="@+id/box_class"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="6dp"
@@ -132,6 +164,7 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/box_room"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
@@ -139,6 +172,7 @@
                     android:orientation="vertical">
 
                     <TextView
+                        android:id="@+id/tv_label_room"
                         style="@style/App.Label"
                         android:text="Phòng *" />
 
@@ -249,6 +283,12 @@
                 android:textSize="13sp"
                 android:visibility="gone" />
 
+            <LinearLayout
+                android:id="@+id/box_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
             <TextView
                 style="@style/App.Label"
                 android:text="Trạng thái môn học" />
@@ -288,6 +328,8 @@
                     android:background="@drawable/bg_chip"
                     android:gravity="center"
                     android:textSize="13sp" />
+            </LinearLayout>
+
             </LinearLayout>
 
             <TextView

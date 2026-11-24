@@ -164,10 +164,17 @@ public class HomeFragment extends Fragment {
         List<Schedule> all = repo.getRange(DateUtil.iso(mon), DateUtil.iso(sun));
         Map<String, List<Schedule>> byDate = group(all);
 
-        int periods = 0;
-        for (Schedule s : all) periods += s.periods();
+        int periods = 0, studyCount = 0, personalCount = 0;
+        for (Schedule s : all) {
+            if (s.isPersonal()) {
+                personalCount++;
+            } else {
+                studyCount++;
+                periods += s.periods();
+            }
+        }
         tvRange.setText(DateUtil.dm(mon) + " – " + DateUtil.dmy(sun));
-        tvSummary.setText(all.size() + " buổi học · " + periods + " tiết");
+        tvSummary.setText(studyCount + " buổi học · " + periods + " tiết" + (personalCount > 0 ? " · " + personalCount + " cá nhân" : ""));
 
         weekContainer.removeAllViews();
         List<String> empty = new ArrayList<>();
@@ -235,7 +242,7 @@ public class HomeFragment extends Fragment {
             View row = inf.inflate(R.layout.item_row_pill, rows, false);
             ((TextView) row.findViewById(R.id.tv_row_time)).setText(s.timeRange());
             ((TextView) row.findViewById(R.id.tv_row_title)).setText(s.subject);
-            ((TextView) row.findViewById(R.id.tv_row_room)).setText(s.room);
+            ((TextView) row.findViewById(R.id.tv_row_room)).setText(s.placeText());
             TextView note = row.findViewById(R.id.tv_row_note);
 
             if (g.isConflict()) {
@@ -303,15 +310,19 @@ public class HomeFragment extends Fragment {
 
         String prefix = DateUtil.iso(first).substring(0, 7);
         String todayIso = DateUtil.iso(Calendar.getInstance());
-        int sessions = 0, periods = 0;
+        int sessions = 0, periods = 0, personal = 0;
         for (Schedule s : all) {
             if (s.date.startsWith(prefix)) {
-                sessions++;
-                periods += s.periods();
+                if (s.isPersonal()) {
+                    personal++;
+                } else {
+                    sessions++;
+                    periods += s.periods();
+                }
             }
         }
         tvRange.setText(String.format(Locale.US, "Tháng %d/%d", first.get(Calendar.MONTH) + 1, first.get(Calendar.YEAR)));
-        tvSummary.setText(sessions + " buổi học · " + periods + " tiết");
+        tvSummary.setText(sessions + " buổi học · " + periods + " tiết" + (personal > 0 ? " · " + personal + " cá nhân" : ""));
 
         if (!selectedIso.startsWith(prefix)) selectedIso = todayIso.startsWith(prefix) ? todayIso : DateUtil.iso(first);
 
@@ -424,7 +435,7 @@ public class HomeFragment extends Fragment {
                 tvRoom.setTextColor(ContextCompat.getColor(ctx, R.color.warn_text));
                 row.setOnClickListener(x -> startActivity(ConflictResolutionActivity.createIntent(ctx, iso, new ArrayList<>(g.getAllIds()))));
             } else {
-                tvRoom.setText(s.room);
+                tvRoom.setText(s.placeText());
                 if (Schedule.TAM_NGHI.equals(s.status)) {
                     int red = ContextCompat.getColor(ctx, R.color.danger);
                     ((TextView) row.findViewById(R.id.tv_row_time)).setTextColor(red);

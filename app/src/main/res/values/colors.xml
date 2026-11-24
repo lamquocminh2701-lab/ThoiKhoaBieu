@@ -10,6 +10,8 @@
     <color name="text_secondary">#6B7385</color>
     <color name="text_hint">#9AA3B5</color>
     <color name="gap_bg">#F1F4FA</color>
+    <color name="personal">#7C3AED</color>
+    <color name="personal_bg">#F1EAFE</color>
     <color name="danger">#D93025</color>
     <color name="danger_bg">#FDECEA</color>
     <color name="success">#1E8E3E</color>

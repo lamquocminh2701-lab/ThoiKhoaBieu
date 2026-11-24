@@ -46,8 +46,17 @@ public class ReminderReceiver extends BroadcastReceiver {
         boolean vibrate = !quiet && Prefs.vibrate(ctx);
 
         long left = Math.max(1, (startMillis - System.currentTimeMillis() + 59_999) / 60_000);
-        String text = "Còn " + left + " phút nữa vào học · " + DateUtil.hm(s.startMin) + " · Phòng " + s.room;
-        String big = text + "\nLớp " + s.className + (s.note != null && !s.note.trim().isEmpty() ? "\nGhi chú: " + s.note.trim() : "");
+        String noteLine = s.note != null && !s.note.trim().isEmpty() ? "\nGhi chú: " + s.note.trim() : "";
+        String text;
+        String big;
+        if (s.isPersonal()) {
+            text = "Còn " + left + " phút nữa · " + DateUtil.hm(s.startMin)
+                    + (s.room != null && !s.room.trim().isEmpty() ? " · Tại " + s.room.trim() : "");
+            big = text + noteLine;
+        } else {
+            text = "Còn " + left + " phút nữa vào học · " + DateUtil.hm(s.startMin) + " · Phòng " + s.room;
+            big = text + "\nLớp " + s.className + noteLine;
+        }
 
         Intent open = new Intent(ctx, MainActivity.class);
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);

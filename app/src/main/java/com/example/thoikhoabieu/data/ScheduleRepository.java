@@ -58,7 +58,7 @@ public class ScheduleRepository {
     private static final String[] COLS = {
             "id", "subject", "class_name", "room", "date",
             "start_min", "end_min", "note", "status",
-            "trashed_at", "purge_after", "is_priority"
+            "trashed_at", "purge_after", "is_priority", "type"
     };
     private static ScheduleRepository instance;
 
@@ -79,11 +79,8 @@ public class ScheduleRepository {
     // ================================================================ SQLite
 
     private static class Helper extends SQLiteOpenHelper {
-        // Phiên bản 1: bản SQLite đầu tiên.
-        // Phiên bản 2: thêm cột status.
-        // Phiên bản 3: thêm trashed_at, purge_after (thùng rác), is_priority (lịch ưu tiên).
         Helper(Context c) {
-            super(c, "timetable.db", null, 3);
+            super(c, "timetable.db", null, 4);
         }
 
         @Override
@@ -101,6 +98,7 @@ public class ScheduleRepository {
                     + "trashed_at INTEGER,"
                     + "purge_after INTEGER,"
                     + "is_priority INTEGER NOT NULL DEFAULT 0,"
+                    + "type TEXT NOT NULL DEFAULT 'HOC',"
                     + "CHECK (end_min > start_min))");
             db.execSQL("CREATE INDEX idx_schedule_date ON " + T + " (date, start_min)");
             db.execSQL("CREATE INDEX idx_schedule_trash ON " + T + " (trashed_at, purge_after)");
@@ -117,6 +115,10 @@ public class ScheduleRepository {
                 db.execSQL("ALTER TABLE " + T + " ADD COLUMN purge_after INTEGER");
                 db.execSQL("ALTER TABLE " + T + " ADD COLUMN is_priority INTEGER NOT NULL DEFAULT 0");
                 db.execSQL("CREATE INDEX IF NOT EXISTS idx_schedule_trash ON " + T + " (trashed_at, purge_after)");
+            }
+            if (oldVersion < 4) {
+                // Dữ liệu cũ đều là lịch học nên mặc định 'HOC'
+                db.execSQL("ALTER TABLE " + T + " ADD COLUMN type TEXT NOT NULL DEFAULT 'HOC'");
             }
         }
     }
@@ -136,6 +138,10 @@ public class ScheduleRepository {
             s.trashedAt = c.isNull(9) ? null : c.getLong(9);
             s.purgeAfter = c.isNull(10) ? null : c.getLong(10);
             s.isPriority = c.getInt(11) == 1;
+        }
+        if (c.getColumnCount() > 12) {
+            String t = c.getString(12);
+            s.type = t == null ? Schedule.TYPE_STUDY : t;
         }
         return s;
     }
@@ -163,6 +169,7 @@ public class ScheduleRepository {
         if (s.purgeAfter != null) v.put("purge_after", s.purgeAfter);
         else v.putNull("purge_after");
         v.put("is_priority", s.isPriority ? 1 : 0);
+        v.put("type", s.type == null ? Schedule.TYPE_STUDY : s.type);
         return v;
     }
 

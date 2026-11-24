@@ -153,8 +153,10 @@ public class ConflictResolutionActivity extends AppCompatActivity {
 
         tvSubject.setText(s.subject);
         tvTimeRange.setText(s.timeRange() + " (" + s.periods() + " tiết)");
-        StatusStyle.apply(tvStatus, s.status);
-        tvRoomClass.setText("Phòng " + (s.room.isEmpty() ? "—" : s.room) + " · Lớp " + (s.className.isEmpty() ? "—" : s.className));
+        StatusStyle.apply(tvStatus, s);
+        tvRoomClass.setText(s.isPersonal()
+                ? "Địa điểm " + (s.room.isEmpty() ? "—" : s.room)
+                : "Phòng " + (s.room.isEmpty() ? "—" : s.room) + " · Lớp " + (s.className.isEmpty() ? "—" : s.className));
 
         if (s.hasNote()) {
             tvNote.setVisibility(View.VISIBLE);

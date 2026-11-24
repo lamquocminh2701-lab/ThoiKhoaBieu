@@ -5,6 +5,7 @@ import android.app.TimePickerDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.InputType;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -50,9 +51,13 @@ public class AddEditActivity extends AppCompatActivity {
     private String editId;
     private Schedule editing;
     private String status = Schedule.DANG_HOC;
+    /** Loại lịch: lịch học (mặc định) hoặc lịch cá nhân. */
+    private String type = Schedule.TYPE_STUDY;
     private boolean busy = false;
     private MaterialButton btnSave;
     private TextView stActive, stDone, stPause;
+    private TextView tvTitle, tvHint, tvTypeStudy, tvTypePersonal, tvLabelSubject, tvLabelRoom;
+    private View boxClass, boxRoom, boxStatus;
     private String dateIso;
     private int startMin, endMin;
 
@@ -66,8 +71,15 @@ public class AddEditActivity extends AppCompatActivity {
         setContentView(R.layout.activity_add_edit);
         db = ScheduleRepository.get(this);
 
-        TextView tvTitle = findViewById(R.id.tv_title);
-        TextView tvHint = findViewById(R.id.tv_hint);
+        tvTitle = findViewById(R.id.tv_title);
+        tvHint = findViewById(R.id.tv_hint);
+        tvTypeStudy = findViewById(R.id.tv_type_study);
+        tvTypePersonal = findViewById(R.id.tv_type_personal);
+        tvLabelSubject = findViewById(R.id.tv_label_subject);
+        tvLabelRoom = findViewById(R.id.tv_label_room);
+        boxClass = findViewById(R.id.box_class);
+        boxRoom = findViewById(R.id.box_room);
+        boxStatus = findViewById(R.id.box_status);
         tvSubtitle = findViewById(R.id.tv_subtitle);
         tvDate = findViewById(R.id.tv_date);
         tvStart = findViewById(R.id.tv_start);
@@ -104,6 +116,7 @@ public class AddEditActivity extends AppCompatActivity {
             etRoom.setText(editing.room);
             etNote.setText(editing.note);
             status = editing.status == null ? Schedule.DANG_HOC : editing.status;
+            type = editing.type == null ? Schedule.TYPE_STUDY : editing.type;
             dateIso = editing.date;
             startMin = editing.startMin;
             endMin = editing.endMin;
@@ -129,7 +142,10 @@ public class AddEditActivity extends AppCompatActivity {
         stActive.setOnClickListener(v -> setStatus(Schedule.DANG_HOC));
         stDone.setOnClickListener(v -> setStatus(Schedule.HOAN_THANH));
         stPause.setOnClickListener(v -> setStatus(Schedule.TAM_NGHI));
+        tvTypeStudy.setOnClickListener(v -> setType(Schedule.TYPE_STUDY));
+        tvTypePersonal.setOnClickListener(v -> setType(Schedule.TYPE_PERSONAL));
         renderStatus();
+        renderType();
 
         refresh();
     }
@@ -177,6 +193,63 @@ public class AddEditActivity extends AppCompatActivity {
                 return;
             }
         }
+    }
+
+    // ------------------------------------------------------------ loại lịch
+
+    private boolean isPersonal() {
+        return Schedule.TYPE_PERSONAL.equals(type);
+    }
+
+    private void setType(String t) {
+        if (t.equals(type)) return;
+        type = t;
+        etClass.setError(null);
+        etRoom.setError(null);
+        renderType();
+        refresh();
+    }
+
+    private void styleTypeChip(TextView t, String value) {
+        boolean sel = value.equals(type);
+        boolean personalChip = Schedule.TYPE_PERSONAL.equals(value);
+        t.setBackgroundResource(sel ? (personalChip ? R.drawable.bg_chip_personal : R.drawable.bg_chip_selected) : R.drawable.bg_chip);
+        t.setTextColor(ContextCompat.getColor(this, sel ? (personalChip ? R.color.personal : R.color.primary) : R.color.text_primary));
+        t.setText((sel ? "✓ " : "") + Schedule.typeLabel(value));
+        t.setTypeface(null, sel ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+    }
+
+    /** Đổi nhãn/ô nhập theo loại: lịch cá nhân không có Lớp, Phòng thành Địa điểm (không bắt buộc), không có trạng thái môn. */
+    private void renderType() {
+        styleTypeChip(tvTypeStudy, Schedule.TYPE_STUDY);
+        styleTypeChip(tvTypePersonal, Schedule.TYPE_PERSONAL);
+
+        boolean personal = isPersonal();
+        boolean edit = editing != null;
+        if (personal) {
+            tvTitle.setText(edit ? "Chỉnh sửa lịch cá nhân" : "Thêm lịch cá nhân");
+            tvHint.setText(edit ? "Cập nhật hoạt động cá nhân của bạn." : "Ghi lại đi chơi, ngoại khóa, hẹn bạn bè...");
+            tvLabelSubject.setText("Tên hoạt động *");
+            etSubject.setHint("VD: Đi chơi, CLB, ngoại khóa...");
+            tvLabelRoom.setText("Địa điểm");
+            etRoom.setHint("Nhập địa điểm (không bắt buộc)");
+            etRoom.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+            etNote.setHint("Thêm ghi chú...");
+        } else {
+            tvTitle.setText(edit ? "Chỉnh sửa lịch học" : "Thêm lịch học");
+            tvHint.setText(edit ? "Cập nhật thông tin buổi học của bạn." : "Sắp xếp một buổi học mới cho bạn.");
+            tvLabelSubject.setText("Tên môn học *");
+            etSubject.setHint("Nhập tên môn học");
+            tvLabelRoom.setText("Phòng *");
+            etRoom.setHint("Nhập phòng học");
+            etRoom.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+            etNote.setHint("Thêm tài liệu, bài tập hoặc lời nhắc...");
+        }
+        boxClass.setVisibility(personal ? View.GONE : View.VISIBLE);
+        boxStatus.setVisibility(personal ? View.GONE : View.VISIBLE);
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) boxRoom.getLayoutParams();
+        lp.setMarginStart(personal ? 0 : dp(6));
+        boxRoom.setLayoutParams(lp);
     }
 
     // ------------------------------------------------------- trạng thái môn học
@@ -252,10 +325,10 @@ public class AddEditActivity extends AppCompatActivity {
         tvEnd.setText(DateUtil.hm(endMin));
         tvSubtitle.setText(editing == null
                 ? Semester.forDate(c).label()
-                : "Buổi học · " + DateUtil.dowFull(c) + ", " + DateUtil.dmy(c));
+                : (isPersonal() ? "Lịch cá nhân" : "Buổi học") + " · " + DateUtil.dowFull(c) + ", " + DateUtil.dmy(c));
 
         if (endMin > startMin) {
-            tvDuration.setText((endMin - startMin) + " phút · " + DateUtil.periods(startMin, endMin) + " tiết học");
+            tvDuration.setText((endMin - startMin) + " phút" + (isPersonal() ? "" : " · " + DateUtil.periods(startMin, endMin) + " tiết học"));
             tvDuration.setTextColor(ContextCompat.getColor(this, R.color.primary));
         } else {
             tvDuration.setText("Giờ kết thúc phải sau giờ bắt đầu");
@@ -325,9 +398,11 @@ public class AddEditActivity extends AppCompatActivity {
     }
 
     private void save() {
-        if (!requireText(etSubject, "Vui lòng nhập tên môn học")) return;
-        if (!requireText(etClass, "Vui lòng nhập lớp")) return;
-        if (!requireText(etRoom, "Vui lòng nhập phòng học")) return;
+        if (!requireText(etSubject, isPersonal() ? "Vui lòng nhập tên hoạt động" : "Vui lòng nhập tên môn học")) return;
+        if (!isPersonal()) {
+            if (!requireText(etClass, "Vui lòng nhập lớp")) return;
+            if (!requireText(etRoom, "Vui lòng nhập phòng học")) return;
+        }
         if (endMin <= startMin) {
             Toast.makeText(this, "Giờ kết thúc phải sau giờ bắt đầu", Toast.LENGTH_SHORT).show();
             return;
@@ -335,9 +410,11 @@ public class AddEditActivity extends AppCompatActivity {
         if (busy) return;
         Schedule s = new Schedule();
         s.id = editId;
-        s.status = status;
+        s.type = type;
+        // Lịch cá nhân không có trạng thái môn học; giữ DANG_HOC để vẫn được nhắc giờ
+        s.status = isPersonal() ? Schedule.DANG_HOC : status;
         s.subject = etSubject.getText().toString().trim();
-        s.className = etClass.getText().toString().trim();
+        s.className = isPersonal() ? "" : etClass.getText().toString().trim();
         s.room = etRoom.getText().toString().trim();
         s.note = etNote.getText().toString().trim();
         s.date = dateIso;

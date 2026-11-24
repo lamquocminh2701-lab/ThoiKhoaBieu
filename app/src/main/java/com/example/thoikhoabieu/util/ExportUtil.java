@@ -50,11 +50,11 @@ public final class ExportUtil {
         try (OutputStreamWriter w = new OutputStreamWriter(new FileOutputStream(f), StandardCharsets.UTF_8)) {
             w.write('\uFEFF');
             w.write(csv(label) + "\n");
-            w.write("Ngày,Thứ,Bắt đầu,Kết thúc,Số tiết,Môn học,Lớp,Phòng,Trạng thái,Ghi chú\n");
+            w.write("Ngày,Thứ,Bắt đầu,Kết thúc,Số tiết,Môn học,Lớp,Phòng,Trạng thái,Ghi chú,Loại\n");
             for (Schedule s : list) {
                 java.util.Calendar c = DateUtil.parse(s.date);
                 w.write(DateUtil.dmy(c) + "," + DateUtil.dowFull(c) + "," + DateUtil.hm(s.startMin) + "," + DateUtil.hm(s.endMin)
-                        + "," + s.periods() + "," + csv(s.subject) + "," + csv(s.className) + "," + csv(s.room) + "," + csv(Schedule.statusLabel(s.status)) + "," + csv(s.note) + "\n");
+                        + "," + s.periods() + "," + csv(s.subject) + "," + csv(s.className) + "," + csv(s.room) + "," + csv(s.isPersonal() ? "Cá nhân" : Schedule.statusLabel(s.status)) + "," + csv(s.note) + "," + csv(Schedule.typeLabel(s.type)) + "\n");
             }
         }
         return uri(ctx, f);
@@ -87,9 +87,10 @@ public final class ExportUtil {
             TextPaint stPause = new TextPaint(tp);
             stPause.setColor(0xFF5F6B7F);
 
-            int nActive = 0, nDone = 0, nPause = 0;
+            int nActive = 0, nDone = 0, nPause = 0, nPersonal = 0;
             for (Schedule s : list) {
-                if (Schedule.HOAN_THANH.equals(s.status)) nDone++;
+                if (s.isPersonal()) nPersonal++;
+                else if (Schedule.HOAN_THANH.equals(s.status)) nDone++;
                 else if (Schedule.TAM_NGHI.equals(s.status)) nPause++;
                 else nActive++;
             }
@@ -101,7 +102,8 @@ public final class ExportUtil {
             cv.drawText(label + " · Xuất lúc " + new SimpleDateFormat("HH:mm dd/MM/yyyy", Locale.US).format(new Date()), 40, 72, tp);
             cv.drawText(list.size() + " buổi · " + Schedule.statusLabel(Schedule.DANG_HOC) + ": " + nActive
                     + " · " + Schedule.statusLabel(Schedule.HOAN_THANH) + ": " + nDone
-                    + " · " + Schedule.statusLabel(Schedule.TAM_NGHI) + ": " + nPause, 40, 90, tp);
+                    + " · " + Schedule.statusLabel(Schedule.TAM_NGHI) + ": " + nPause
+                    + (nPersonal > 0 ? " · Cá nhân: " + nPersonal : ""), 40, 90, tp);
             float y = drawHead(cv, head, line, heads, xs, 114);
 
             for (Schedule s : list) {
@@ -112,7 +114,7 @@ public final class ExportUtil {
                     y = drawHead(cv, head, line, heads, xs, 50);
                 }
                 java.util.Calendar c = DateUtil.parse(s.date);
-                String[] cells = {DateUtil.dmy(c), DateUtil.dowShort(c), s.timeRange(), s.subject, s.className, s.room, String.valueOf(s.periods()), Schedule.statusLabel(s.status)};
+                String[] cells = {DateUtil.dmy(c), DateUtil.dowShort(c), s.timeRange(), s.subject, s.className, s.room, String.valueOf(s.periods()), s.isPersonal() ? "Cá nhân" : Schedule.statusLabel(s.status)};
                 TextPaint statusPaint = Schedule.HOAN_THANH.equals(s.status) ? stDone
                         : Schedule.TAM_NGHI.equals(s.status) ? stPause : stActive;
                 for (int i = 0; i < cells.length; i++) {

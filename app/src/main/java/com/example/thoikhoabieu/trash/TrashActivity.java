@@ -103,11 +103,13 @@ public class TrashActivity extends AppCompatActivity {
             MaterialButton btnRestore = card.findViewById(R.id.btn_restore);
 
             tvSubject.setText(s.subject);
-            StatusStyle.apply(tvStatus, s.status);
+            StatusStyle.apply(tvStatus, s);
 
             Calendar cal = DateUtil.parse(s.date);
             tvDateTime.setText(s.date + " (" + DateUtil.dowShort(cal) + ") · " + s.timeRange() + " (" + s.periods() + " tiết)");
-            tvRoomClass.setText("Phòng " + (s.room.isEmpty() ? "—" : s.room) + " · Lớp " + (s.className.isEmpty() ? "—" : s.className));
+            tvRoomClass.setText(s.isPersonal()
+                    ? "Địa điểm " + (s.room.isEmpty() ? "—" : s.room)
+                    : "Phòng " + (s.room.isEmpty() ? "—" : s.room) + " · Lớp " + (s.className.isEmpty() ? "—" : s.className));
 
             long trashedTime = s.trashedAt != null ? s.trashedAt : System.currentTimeMillis();
             tvTrashedAt.setText("Đưa vào thùng rác: " + sdf.format(new Date(trashedTime)));

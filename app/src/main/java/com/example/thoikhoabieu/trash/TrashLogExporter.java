@@ -45,10 +45,15 @@ public final class TrashLogExporter {
                 Calendar cal = DateUtil.parse(s.date);
                 String dow = DateUtil.dowFull(cal);
 
-                sb.append(String.format(Locale.US, "[%d] Môn học: %s\n", i + 1, s.subject));
-                sb.append(String.format(Locale.US, "    Lớp: %s | Phòng: %s\n",
-                        (s.className != null && !s.className.isEmpty()) ? s.className : "Chưa có",
-                        (s.room != null && !s.room.isEmpty()) ? s.room : "Chưa có"));
+                sb.append(String.format(Locale.US, "[%d] %s: %s\n", i + 1, s.isPersonal() ? "Hoạt động cá nhân" : "Môn học", s.subject));
+                if (s.isPersonal()) {
+                    sb.append(String.format(Locale.US, "    Địa điểm: %s\n",
+                            (s.room != null && !s.room.isEmpty()) ? s.room : "Chưa có"));
+                } else {
+                    sb.append(String.format(Locale.US, "    Lớp: %s | Phòng: %s\n",
+                            (s.className != null && !s.className.isEmpty()) ? s.className : "Chưa có",
+                            (s.room != null && !s.room.isEmpty()) ? s.room : "Chưa có"));
+                }
                 sb.append(String.format(Locale.US, "    Ngày học: %s (%s) | Thời gian: %s (%d tiết)\n",
                         s.date, dow, s.timeRange(), s.periods()));
                 sb.append(String.format(Locale.US, "    Trạng thái: %s\n", Schedule.statusLabel(s.status)));
